@@ -95,9 +95,21 @@
           :xmlns:xsi "http://www.w3.org/2001/XMLSchema-instance"
           :xsi:schemaLocation (str "http://java.sun.com/xml/ns/javaee "
                                    "http://java.sun.com/xml/ns/javaee/web-app_3_0.xsd")
-          :version "3.0"}})
+          :version "3.0"}
 
-(def default-servlet-version "2.5")
+   "6.0" {:xmlns     "https://jakarta.ee/xml/ns/jakartaee"
+          :xmlns:xsi "http://www.w3.org/2001/XMLSchema-instance"
+          :xsi:schemaLocation (str "https://jakarta.ee/xml/ns/jakartaee "
+                                   "https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd")
+          :version "6.0"}
+
+   "6.1" {:xmlns     "https://jakarta.ee/xml/ns/jakartaee"
+          :xmlns:xsi "http://www.w3.org/2001/XMLSchema-instance"
+          :xsi:schemaLocation (str "https://jakarta.ee/xml/ns/jakartaee "
+                                   "https://jakarta.ee/xml/ns/jakartaee/web-app_6_1.xsd")
+          :version "6.1"}})
+
+(def default-servlet-version "6.0")
 
 (defn make-web-xml [project]
   (let [ring-options (:ring project)]
@@ -123,7 +135,7 @@
     `(let [handler# ~(generate-resolve handler-sym)]
        (fn [request#]
          (let [context# (.getContextPath
-                          ^javax.servlet.http.HttpServletRequest
+                          ^jakarta.servlet.http.HttpServletRequest
                           (:servlet-request request#))]
            (handler#
             (assoc request#
@@ -135,7 +147,7 @@
   (let [servlet-ns  (symbol (servlet-ns project))]
     (compile-form project servlet-ns
       `(do (ns ~servlet-ns
-             (:gen-class :extends javax.servlet.http.HttpServlet))
+             (:gen-class :extends jakarta.servlet.http.HttpServlet))
            (def ~'service-method)
            (defn ~'-service [servlet# request# response#]
              (~'service-method servlet# request# response#)))
@@ -151,7 +163,7 @@
     (assert-vars-exist project init-sym destroy-sym handler-sym)
     (compile-form project project-ns
       `(do (ns ~project-ns
-             (:gen-class :implements [javax.servlet.ServletContextListener]))
+             (:gen-class :implements [jakarta.servlet.ServletContextListener]))
            ~(let [servlet-context-event (gensym)]
               `(do
                  (defn ~'-contextInitialized [this# ~servlet-context-event]
@@ -159,7 +171,7 @@
                       `(~(generate-resolve init-sym)))
                    (let [handler# ~(generate-handler project handler-sym)
                          make-service-method# ~(generate-resolve
-                                                 'ring.util.servlet/make-service-method)
+                                                 'ring.util.jakarta.servlet/make-service-method)
                          method# (make-service-method# handler# ~@(when async? [{:async? true}]))]
                      (alter-var-root
                        ~(generate-resolve (symbol servlet-ns "service-method"))
@@ -233,8 +245,8 @@
 
 (defn add-servlet-dep [project]
   (-> project
-      (deps/add-if-missing ['ring/ring-servlet ring-version])
-      (deps/add-if-missing '[javax.servlet/javax.servlet-api "3.1.0"])))
+      (deps/add-if-missing ['org.ring-clojure/ring-jakarta-servlet ring-version])
+      (deps/add-if-missing '[jakarta.servlet/jakarta.servlet-api "6.1.0"])))
 
 (defn war
   "Create a $PROJECT-$VERSION.war file."
